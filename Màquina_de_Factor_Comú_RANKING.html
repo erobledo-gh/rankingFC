@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Màquina de Factor Comú</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #181c23;
+    --card:     #1e2330;
+    --border:   #2a3040;
+    --accent:   #f0c040;
+    --accent2:  #40c8f0;
+    --accent3:  #f07040;
+    --muted:    #5a6478;
+    --text:     #e8ecf4;
+    --green:    #4af0a0;
+    --red:      #f05060;
+  }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, #f0c04012 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 47px, #ffffff04 47px, #ffffff04 48px),
+      repeating-linear-gradient(90deg, transparent, transparent 47px, #ffffff04 47px, #ffffff04 48px);
+    font-family: 'Syne', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+  }
+
+  .header { text-align: center; margin-bottom: 40px; }
+  .header h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .header p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin-top: 8px;
+  }
+
+  .machine {
+    width: 100%; max-width: 680px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen { display: flex; flex-direction: column; gap: 20px; }
+  .login-title {
+    font-size: 1.1rem; font-weight: 800; color: var(--accent);
+    text-align: center;
+  }
+  .login-subtitle {
+    font-family: 'Space Mono', monospace; font-size: 0.62rem;
+    color: var(--muted); text-align: center; text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 8px; }
+  .input-group label {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+  }
+  .input-group input {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    color: var(--text); font-family: 'Syne', sans-serif; font-size: 1rem;
+    outline: none; transition: border-color 0.15s;
+  }
+  .input-group input:focus { border-color: var(--accent); }
+  .input-group input::placeholder { color: var(--muted); }
+
+  .login-btn {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none;
+    background: var(--accent); color: var(--bg);
+    font-family: 'Syne', sans-serif; font-size: 0.9rem;
+    font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.1em; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .login-btn:hover { transform: translateY(-2px); box-shadow: 0 0 28px #f0c04055; }
+  .login-sep {
+    display: flex; align-items: center; gap: 12px;
+    font-family: 'Space Mono', monospace; font-size: 0.58rem;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .login-sep::before, .login-sep::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .prof-btn {
+    width: 100%; padding: 12px;
+    border-radius: 12px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .prof-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── GAME SCREEN ── */
+  #gameScreen { display: none; flex-direction: column; gap: 24px; }
+
+  .player-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 16px;
+  }
+  .player-name {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    font-weight: 700; color: var(--accent);
+  }
+  .player-score-live {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .player-score-live span { color: var(--green); font-weight: 700; }
+
+  .level-row { display: flex; gap: 8px; }
+  .lvl-btn {
+    flex: 1; padding: 9px 6px;
+    border-radius: 10px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .lvl-btn.active-tranqui   { border-color: var(--green);  color: var(--green);  background: #4af0a010; }
+  .lvl-btn.active-concentrat{ border-color: var(--accent2); color: var(--accent2); background: #40c8f010; }
+  .lvl-btn.active-beast     { border-color: var(--accent3); color: var(--accent3); background: #f0704010; }
+
+  .gen-btn {
+    width: 100%; padding: 18px;
+    border-radius: 14px; border: none;
+    background: var(--accent); color: var(--bg);
+    font-family: 'Syne', sans-serif; font-size: 0.9rem;
+    font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.1em; cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .gen-btn:hover { transform: translateY(-2px); box-shadow: 0 0 28px #f0c04055; }
+  .gen-btn:active { transform: translateY(0); }
+
+  .exercise-area {
+    display: none; flex-direction: column; gap: 20px;
+    animation: fadeUp 0.4s ease forwards;
+  }
+  .exercise-area.visible { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .poly-display {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 24px; text-align: center;
+  }
+  .poly-label {
+    font-family: 'Space Mono', monospace; font-size: 0.58rem;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.15em; margin-bottom: 10px;
+  }
+  .poly-expr {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700; color: var(--text); letter-spacing: 0.02em;
+  }
+  .poly-expr .tc { color: var(--accent); }
+  .poly-expr .op { color: var(--muted); margin: 0 4px; }
+
+  .bank-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px;
+  }
+  .bank { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; }
+
+  .piece {
+    padding: 7px 14px; border-radius: 8px;
+    border: 1.5px solid var(--accent); background: #f0c04012;
+    color: var(--accent); font-family: 'Space Mono', monospace;
+    font-size: 0.9rem; font-weight: 700;
+    cursor: grab; user-select: none;
+    transition: all 0.12s; touch-action: none;
+  }
+  .piece:hover { background: #f0c04022; transform: translateY(-2px); box-shadow: 0 4px 12px #f0c04030; }
+  .piece.dragging { opacity: 0.4; cursor: grabbing; }
+  .piece.placed { border-color: var(--accent2); background: #40c8f012; color: var(--accent2); }
+  .piece.correct { border-color: var(--green) !important; background: #4af0a015 !important; color: var(--green) !important; animation: popIn 0.3s ease; }
+  .piece.wrong   { border-color: var(--red) !important; background: #f0506015 !important; color: var(--red) !important; animation: shake 0.35s ease; }
+
+  @keyframes popIn {
+    0%  { transform: scale(0.85); }
+    60% { transform: scale(1.08); }
+    100%{ transform: scale(1); }
+  }
+  @keyframes shake {
+    0%,100%{ transform: translateX(0); }
+    20%    { transform: translateX(-5px); }
+    40%    { transform: translateX(5px); }
+    60%    { transform: translateX(-4px); }
+    80%    { transform: translateX(4px); }
+  }
+
+  .zones-wrap {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: 8px;
+  }
+  .zone-block { display: flex; flex-direction: column; gap: 6px; }
+  .zone-label {
+    font-family: 'Space Mono', monospace; font-size: 0.58rem;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .drop-zone {
+    min-height: 54px; border-radius: 10px;
+    border: 2px dashed var(--border); background: var(--card);
+    display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: center;
+    gap: 6px; padding: 8px;
+    transition: all 0.15s; position: relative;
+  }
+  .drop-zone.dragover { border-color: var(--accent); background: #f0c04010; box-shadow: 0 0 16px #f0c04030; }
+  .drop-zone.correct-zone { border-color: var(--green); background: #4af0a008; border-style: solid; }
+  .drop-zone.wrong-zone   { border-color: var(--red);   background: #f0506008; border-style: solid; }
+  .drop-zone .placeholder {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    color: var(--border); pointer-events: none;
+  }
+
+  .zone-sep {
+    font-family: 'Space Mono', monospace; font-size: 1.6rem;
+    color: var(--muted); font-weight: 700; line-height: 1;
+    padding-bottom: 20px; align-self: flex-end;
+  }
+
+  .verify-btn {
+    width: 100%; padding: 14px; border-radius: 12px;
+    border: 1.5px solid var(--accent2); background: transparent;
+    color: var(--accent2); font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.1em; cursor: pointer; transition: all 0.15s;
+  }
+  .verify-btn:hover { background: #40c8f015; box-shadow: 0 0 16px #40c8f030; }
+  .verify-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .feedback {
+    display: none; border-radius: 12px; padding: 16px 20px;
+    font-family: 'Space Mono', monospace; font-size: 0.85rem;
+    animation: fadeUp 0.3s ease forwards;
+  }
+  .feedback.ok  { display: block; background: #4af0a015; border: 1px solid #4af0a040; color: var(--green); }
+  .feedback.err { display: block; background: #f0506015; border: 1px solid #f0506040; color: var(--red); }
+  .feedback .fb-title { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 6px; opacity: 0.7; }
+  .feedback .fb-answer { font-size: 1rem; font-weight: 700; margin-top: 4px; }
+
+  /* ── SCORE TABLE ── */
+  .score-table { display: flex; flex-direction: column; gap: 4px; }
+  .score-header {
+    display: grid;
+    grid-template-columns: 1fr 90px 90px 36px;
+    font-family: 'Space Mono', monospace; font-size: 0.55rem;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); padding: 0 6px 4px; text-align: center;
+  }
+  .score-header div:first-child { text-align: left; }
+  .score-row-lvl {
+    display: grid; grid-template-columns: 1fr 90px 90px 36px;
+    align-items: center; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; transition: border-color 0.2s;
+  }
+  .score-row-lvl.active-row { border-color: var(--accent); }
+  .score-lvl-name {
+    font-family: 'Space Mono', monospace; font-size: 0.62rem;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .lvl-tranqui    { color: var(--green); }
+  .lvl-concentrat { color: var(--accent2); }
+  .lvl-beast      { color: var(--accent3); }
+  .score-val { font-family: 'Space Mono', monospace; font-size: 1rem; font-weight: 700; text-align: center; }
+  .score-val.green { color: var(--green); }
+  .score-val.red   { color: var(--red); }
+  .reset-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 6px;
+    width: 28px; height: 28px; font-size: 0.9rem;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .reset-btn:hover { border-color: var(--accent3); color: var(--accent3); background: #f0704010; }
+
+  hr.sep { border: none; border-top: 1px solid var(--border); }
+  .piece.touch-active { opacity: 0.4; }
+
+  /* ── RANKING ── */
+  #rankingSection { display: flex; flex-direction: column; gap: 12px; }
+  .ranking-header-row {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ranking-title {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted);
+  }
+  .ranking-live-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'Space Mono', monospace; font-size: 0.55rem;
+    color: var(--green); text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .ranking-list { display: flex; flex-direction: column; gap: 6px; }
+  .ranking-row {
+    display: grid; grid-template-columns: 32px 1fr 60px 60px 60px;
+    align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+    transition: border-color 0.3s;
+    animation: fadeUp 0.3s ease forwards;
+  }
+  .ranking-row.me { border-color: var(--accent); background: #f0c04008; }
+  .ranking-row.top1 { border-color: var(--green); background: #4af0a008; }
+  .rank-pos {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    font-weight: 700; color: var(--muted); text-align: center;
+  }
+  .rank-pos.gold   { color: #ffd700; }
+  .rank-pos.silver { color: #c0c0c0; }
+  .rank-pos.bronze { color: #cd7f32; }
+  .rank-name {
+    font-family: 'Syne', sans-serif; font-size: 0.85rem;
+    font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rank-ok  { font-family: 'Space Mono', monospace; font-size: 0.8rem; font-weight: 700; color: var(--green); text-align: center; }
+  .rank-err { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--red); text-align: center; }
+  .rank-ratio { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--accent2); text-align: center; }
+  .ranking-cols {
+    display: grid; grid-template-columns: 32px 1fr 60px 60px 60px;
+    gap: 8px; padding: 0 14px;
+    font-family: 'Space Mono', monospace; font-size: 0.5rem;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
+    text-align: center;
+  }
+  .ranking-cols div:nth-child(2) { text-align: left; }
+  .ranking-empty {
+    text-align: center; font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); padding: 20px;
+  }
+
+  /* ── PROFESSOR MODE ── */
+  #profScreen { display: none; flex-direction: column; gap: 20px; }
+  .prof-header {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .prof-badge {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--accent3); background: #f0704010;
+    border: 1px solid var(--accent3); border-radius: 6px;
+    padding: 4px 10px;
+  }
+  .prof-controls {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    flex: 1; min-width: 120px; padding: 12px;
+    border-radius: 10px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ctrl-btn.danger:hover { border-color: var(--red); color: var(--red); }
+  .exit-prof-btn {
+    width: 100%; padding: 12px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: transparent;
+    color: var(--muted); font-family: 'Space Mono', monospace;
+    font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .exit-prof-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── GHOST ── */
+  #dragGhost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1.5px solid var(--accent); background: #f0c04022;
+    color: var(--accent); font-family: 'Space Mono', monospace;
+    font-size: 0.9rem; font-weight: 700;
+    transform: translate(-50%, -50%) rotate(3deg);
+    opacity: 0; transition: opacity 0.1s; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="dragGhost"></div>
+
+<div class="header">
+  <h1>Factor Comú</h1>
+  <p>màquina de factoritzar</p>
+</div>
+
+<div class="machine">
+
+  <!-- ══════════════ LOGIN SCREEN ══════════════ -->
+  <div id="loginScreen">
+    <div class="login-title">Identifica't per jugar</div>
+    <div class="login-subtitle">Les teves respostes s'enviaran al rànquing de la classe</div>
+    <div class="input-group">
+      <label>Nom i cognoms</label>
+      <input type="text" id="inputName" placeholder="Ex: Maria Garcia López" autocomplete="off" />
+    </div>
+    <button class="login-btn" onclick="loginStudent()">▶ Entrar a la sessió</button>
+    <div class="login-sep">o</div>
+    <button class="prof-btn" onclick="showProfLogin()">🔒 Accés professor</button>
+    <div id="profLoginBox" style="display:none; flex-direction:column; gap:10px;">
+      <div class="input-group">
+        <label>Contrasenya del professor</label>
+        <input type="password" id="inputProf" placeholder="••••••" />
+      </div>
+      <button class="login-btn" style="background:var(--accent3);" onclick="loginProf()">Accedir com a professor</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ GAME SCREEN ══════════════ -->
+  <div id="gameScreen">
+
+    <!-- Player bar -->
+    <div class="player-bar">
+      <div class="player-name" id="playerNameDisplay"></div>
+      <div class="player-score-live">✓ <span id="liveOk">0</span> correctes</div>
+    </div>
+
+    <!-- Nivell -->
+    <div>
+      <div class="section-label">Nivell</div>
+      <div class="level-row">
+        <button class="lvl-btn active-tranqui" data-level="tranqui"    onclick="setLevel(this)">😌 Tranqui</button>
+        <button class="lvl-btn"                data-level="concentrat" onclick="setLevel(this)">🎯 Concentrat</button>
+        <button class="lvl-btn"                data-level="beast"      onclick="setLevel(this)">🔥 Beast</button>
+      </div>
+    </div>
+
+    <!-- Puntuació per nivell -->
+    <div id="scoreBoard">
+      <div class="section-label" style="margin-bottom:10px">Puntuació per nivell</div>
+      <div class="score-table">
+        <div class="score-header">
+          <div></div><div>✓ Correctes</div><div>✗ Errors</div><div></div>
+        </div>
+        <div class="score-row-lvl" id="row-tranqui">
+          <div class="score-lvl-name lvl-tranqui">😌 Tranqui</div>
+          <div class="score-val green" id="scoreOk-tranqui">0</div>
+          <div class="score-val red"   id="scoreErr-tranqui">0</div>
+          <button class="reset-btn" onclick="resetScore('tranqui')" title="Reinicia">↺</button>
+        </div>
+        <div class="score-row-lvl" id="row-concentrat">
+          <div class="score-lvl-name lvl-concentrat">🎯 Concentrat</div>
+          <div class="score-val green" id="scoreOk-concentrat">0</div>
+          <div class="score-val red"   id="scoreErr-concentrat">0</div>
+          <button class="reset-btn" onclick="resetScore('concentrat')" title="Reinicia">↺</button>
+        </div>
+        <div class="score-row-lvl" id="row-beast">
+          <div class="score-lvl-name lvl-beast">🔥 Beast</div>
+          <div class="score-val green" id="scoreOk-beast">0</div>
+          <div class="score-val red"   id="scoreErr-beast">0</div>
+          <button class="reset-btn" onclick="resetScore('beast')" title="Reinicia">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <hr class="sep">
+
+    <!-- Exercici -->
+    <div id="exerciseArea" class="exercise-area">
+      <div class="poly-display">
+        <div class="poly-label">Factoritza aquest polinomi</div>
+        <div id="polyExpr" class="poly-expr"></div>
+      </div>
+      <div class="bank-wrap">
+        <div class="section-label">Peces disponibles — arrossega-les a la seva posició</div>
+        <div class="bank" id="bank"></div>
+      </div>
+      <div>
+        <div class="section-label" style="margin-bottom:10px">Construeix la factorització: FC · ( termes )</div>
+        <div class="zones-wrap">
+          <div class="zone-block">
+            <div class="zone-label">Factor comú</div>
+            <div class="drop-zone" id="zoneFC" data-zone="fc">
+              <span class="placeholder">FC</span>
+            </div>
+          </div>
+          <div class="zone-sep">·(</div>
+          <div class="zone-block">
+            <div class="zone-label">Termes dins el parèntesi</div>
+            <div class="drop-zone" id="zoneTerms" data-zone="terms">
+              <span class="placeholder">terme + terme …</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right; font-family:'Space Mono',monospace; font-size:1.4rem; color:var(--muted); padding-right:4px; margin-top:-2px">)</div>
+      </div>
+      <button class="verify-btn" id="verifyBtn" onclick="verify()">⚡ Verificar resposta</button>
+      <div class="feedback" id="feedback">
+        <div class="fb-title" id="fbTitle"></div>
+        <div id="fbMsg"></div>
+        <div class="fb-answer" id="fbAnswer"></div>
+      </div>
+    </div>
+
+    <button class="gen-btn" onclick="generate()">
+      <span>⚄</span><span id="genBtnText">Nou exercici</span>
+    </button>
+
+    <hr class="sep">
+
+    <!-- RÀNQUING -->
+    <div id="rankingSection">
+      <div class="ranking-header-row">
+        <div class="ranking-title">🏆 Rànquing de la classe</div>
+        <div class="ranking-live-dot"><div class="dot"></div> En viu</div>
+      </div>
+      <div class="ranking-cols">
+        <div>#</div><div>Alumne</div><div>✓ OK</div><div>✗ Err</div><div>% Èxit</div>
+      </div>
+      <div class="ranking-list" id="rankingList">
+        <div class="ranking-empty">Esperant participants…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ PROFESSOR SCREEN ══════════════ -->
+  <div id="profScreen">
+    <div class="prof-header">
+      <div class="section-label" style="margin-bottom:0">Mode professor</div>
+      <div class="prof-badge">🎓 Professor</div>
+    </div>
+    <div class="prof-controls">
+      <button class="ctrl-btn danger" onclick="clearRanking()">🗑 Esborrar rànquing</button>
+    </div>
+
+    <!-- Ranking professor -->
+    <div id="rankingSection">
+      <div class="ranking-header-row">
+        <div class="ranking-title">🏆 Rànquing en temps real</div>
+        <div class="ranking-live-dot"><div class="dot"></div> En viu</div>
+      </div>
+      <div class="ranking-cols">
+        <div>#</div><div>Alumne</div><div>✓ OK</div><div>✗ Err</div><div>% Èxit</div>
+      </div>
+      <div class="ranking-list" id="rankingListProf">
+        <div class="ranking-empty">Esperant participants…</div>
+      </div>
+    </div>
+
+    <button class="exit-prof-btn" onclick="exitProf()">← Tornar a la pantalla d'inici</button>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════
+const PROF_PASSWORD = 'profe2024';
+const STORAGE_KEY   = 'fc_ranking_v1';
+const POLL_INTERVAL = 3000; // ms
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let currentLevel  = 'tranqui';
+let currentEx     = null;
+let playerName    = '';
+let isProf        = false;
+let pollTimer     = null;
+
+const scores = {
+  tranqui:    { ok: 0, err: 0 },
+  concentrat: { ok: 0, err: 0 },
+  beast:      { ok: 0, err: 0 }
+};
+
+let dragPiece  = null, dragOrigin  = null;
+let touchPiece = null, touchOrigin = null;
+
+// ══════════════════════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════════════════════
+function showProfLogin() {
+  const box = document.getElementById('profLoginBox');
+  box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+}
+
+async function loginStudent() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name || name.length < 3) {
+    alert('Escriu el teu nom i cognoms per continuar.');
+    return;
+  }
+  playerName = name;
+  document.getElementById('playerNameDisplay').textContent = '👤 ' + playerName;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'flex';
+  document.getElementById('row-tranqui').classList.add('active-row');
+  await pushScore(); // Register player with 0 score
+  startPolling();
+}
+
+function loginProf() {
+  const pw = document.getElementById('inputProf').value;
+  if (pw !== PROF_PASSWORD) { alert('Contrasenya incorrecta.'); return; }
+  isProf = true;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('profScreen').style.display = 'flex';
+  startPolling(true);
+}
+
+function exitProf() {
+  stopPolling();
+  document.getElementById('profScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('inputProf').value = '';
+  isProf = false;
+}
+
+// ══════════════════════════════════════════════════════════
+// STORAGE — shared ranking
+// ══════════════════════════════════════════════════════════
+async function loadRanking() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, true);
+    return res ? JSON.parse(res.value) : {};
+  } catch { return {}; }
+}
+
+async function pushScore() {
+  const ranking = await loadRanking();
+  const totalOk  = Object.values(scores).reduce((s, v) => s + v.ok,  0);
+  const totalErr = Object.values(scores).reduce((s, v) => s + v.err, 0);
+  ranking[playerName] = { ok: totalOk, err: totalErr, ts: Date.now() };
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify(ranking), true);
+  } catch(e) { /* silent */ }
+}
+
+async function clearRanking() {
+  if (!confirm('Segur que vols esborrar tot el rànquing? No es pot desfer.')) return;
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify({}), true);
+    renderRanking({}, true);
+  } catch(e) { alert('Error en esborrar el rànquing.'); }
+}
+
+// ══════════════════════════════════════════════════════════
+// POLLING
+// ══════════════════════════════════════════════════════════
+function startPolling(profMode) {
+  stopPolling();
+  pollTimer = setInterval(async () => {
+    const ranking = await loadRanking();
+    if (profMode) { renderRanking(ranking, true); }
+    else           { renderRanking(ranking, false); }
+  }, POLL_INTERVAL);
+  // Immediate first render
+  loadRanking().then(r => renderRanking(r, !!profMode));
+}
+
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER RANKING
+// ══════════════════════════════════════════════════════════
+function renderRanking(ranking, profMode) {
+  const listId = profMode ? 'rankingListProf' : 'rankingList';
+  const list   = document.getElementById(listId);
+  if (!list) return;
+
+  const entries = Object.entries(ranking)
+    .map(([name, d]) => ({ name, ok: d.ok, err: d.err }))
+    .sort((a, b) => b.ok - a.ok || a.err - b.err);
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="ranking-empty">Esperant participants…</div>';
+    return;
+  }
+
+  const medals = ['🥇','🥈','🥉'];
+  const posClass = ['gold','silver','bronze'];
+
+  list.innerHTML = entries.map((e, i) => {
+    const total  = e.ok + e.err;
+    const pct    = total > 0 ? Math.round(e.ok / total * 100) : 0;
+    const isMe   = !profMode && e.name === playerName;
+    const isTop  = i === 0 && e.ok > 0;
+    const medal  = i < 3 ? medals[i] : (i + 1);
+    const pCls   = i < 3 ? posClass[i] : '';
+    return `
+      <div class="ranking-row${isMe ? ' me' : ''}${isTop ? ' top1' : ''}">
+        <div class="rank-pos ${pCls}">${medal}</div>
+        <div class="rank-name">${e.name}${isMe ? ' ←' : ''}</div>
+        <div class="rank-ok">${e.ok}</div>
+        <div class="rank-err">${e.err}</div>
+        <div class="rank-ratio">${pct}%</div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// MATHS HELPERS
+// ══════════════════════════════════════════════════════════
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while(b){[a,b]=[b,a%b];} return a; }
+function gcdArr(arr) { return arr.reduce((a, b) => gcd(a, b)); }
+function sup(n) {
+  const m = {'2':'²','3':'³','4':'⁴','5':'⁵','0':'⁰','1':'¹'};
+  return String(n).split('').map(c => m[c]||c).join('');
+}
+function randInt(a, b) { return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr)     { return arr[Math.floor(Math.random()*arr.length)]; }
+
+function monoHTML(coef, exp) {
+  if (exp === 0)                    return String(coef);
+  if (coef === 1 && exp === 1)      return 'x';
+  if (coef === 1)                   return 'x' + sup(exp);
+  if (exp === 1)                    return coef + 'x';
+  return coef + 'x' + sup(exp);
+}
+
+// ══════════════════════════════════════════════════════════
+// EXERCISE GENERATOR — inner terms first, gcd=1 guaranteed
+// ══════════════════════════════════════════════════════════
+function generateExercise() {
+  const lvl = currentLevel;
+  let fc = null, innerTerms = [], terms = [];
+
+  if (lvl === 'tranqui') {
+    const fcCoef = pick([2,3,4,5,6]);
+    const nTerms = Math.random() < 0.4 ? 3 : 2;
+    const exps   = nTerms === 2 ? [1, 0] : [2, 1, 0];
+    innerTerms   = generateCoprimCoefs(nTerms, 1, 6).map((c, i) => ({ coef: c, exp: exps[i] }));
+    fc = { coef: fcCoef, exp: 0 };
+
+  } else if (lvl === 'concentrat') {
+    const fcCoef = pick([1, 1, 1, 2, 3]);
+    const fcExp  = randInt(1, 2);
+    fc = { coef: fcCoef, exp: fcExp };
+    const nTerms = Math.random() < 0.35 ? 3 : 2;
+    const innerExps = Array.from({length: nTerms}, (_, i) => i === nTerms-1 ? 0 : randInt(1,2));
+    innerExps.sort((a,b) => b - a);
+    innerTerms = generateCoprimCoefs(nTerms, 1, 6, fcCoef > 1 ? fcCoef : null)
+      .map((c, i) => ({ coef: c, exp: innerExps[i] }));
+
+  } else {
+    const fcCoef = pick([2,3,4,6]);
+    const fcExp  = randInt(1, 2);
+    fc = { coef: fcCoef, exp: fcExp };
+    const nTerms = Math.random() < 0.4 ? 3 : 2;
+    const innerExps = Array.from({length: nTerms}, (_, i) => i === nTerms-1 ? 0 : randInt(1,3));
+    innerExps.sort((a,b) => b - a);
+    innerTerms = generateCoprimCoefs(nTerms, 1, 8, fcCoef)
+      .map((c, i) => ({ coef: c, exp: innerExps[i] }));
+  }
+
+  terms      = innerTerms.map(t => ({ coef: fc.coef * t.coef, exp: fc.exp + t.exp }))
+                         .sort((a,b) => b.exp - a.exp);
+  innerTerms = innerTerms.sort((a,b) => b.exp - a.exp);
+
+  const fcLabel     = monoHTML(fc.coef, fc.exp);
+  const innerLabels = innerTerms.map(t => monoHTML(t.coef, t.exp));
+  const distractors = buildDistractors(fc, innerTerms, fcLabel, innerLabels);
+
+  const correctPieces = [
+    { label: fcLabel, role: 'fc', correct: true },
+    ...innerLabels.map(l => ({ label: l, role: 'term', correct: true }))
+  ];
+  const allPieces = shuffle([...correctPieces, ...distractors]);
+  return { terms, fc, fcLabel, innerTerms, innerLabels, pieces: allPieces };
+}
+
+function generateCoprimCoefs(n, minV, maxV, forbidFactor) {
+  let attempts = 0;
+  while (attempts++ < 500) {
+    const coefs = Array.from({length: n}, () => randInt(minV, maxV));
+    if (forbidFactor && forbidFactor > 1 && coefs.every(c => c % forbidFactor === 0)) continue;
+    if (gcdArr(coefs) === 1) return coefs;
+  }
+  const coefs = Array.from({length: n}, () => randInt(minV, maxV));
+  coefs[n-1] = 1;
+  return coefs;
+}
+
+function buildDistractors(fc, innerTerms, fcLabel, innerLabels) {
+  const bad = [], used = new Set([fcLabel, ...innerLabels]);
+  const tryAdd = (coef, exp) => {
+    const l = monoHTML(Math.max(1,coef), Math.max(0,exp));
+    if (!used.has(l)) { used.add(l); bad.push({ label: l, role: 'fc', correct: false }); }
+  };
+  tryAdd(fc.coef+1, fc.exp);
+  tryAdd(fc.coef,   fc.exp+1);
+  if (fc.coef > 1) tryAdd(fc.coef-1, fc.exp);
+  innerTerms.forEach(t => {
+    const l1 = monoHTML(t.coef+1, t.exp);
+    const l2 = monoHTML(t.coef, Math.max(0, t.exp+1));
+    if (!used.has(l1)) { used.add(l1); bad.push({ label: l1, role: 'term', correct: false }); }
+    if (!used.has(l2)) { used.add(l2); bad.push({ label: l2, role: 'term', correct: false }); }
+  });
+  return shuffle(bad).slice(0, 3);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER GAME
+// ══════════════════════════════════════════════════════════
+function generate() {
+  currentEx = generateExercise();
+  const polyEl = document.getElementById('polyExpr');
+  polyEl.innerHTML = currentEx.terms.map((t, i) => {
+    const s = monoHTML(t.coef, t.exp);
+    return i === 0 ? `<span class="tc">${s}</span>`
+                   : `<span class="op">+</span><span class="tc">${s}</span>`;
+  }).join('');
+
+  const bank = document.getElementById('bank');
+  bank.innerHTML = '';
+  currentEx.pieces.forEach((p, i) => bank.appendChild(createPiece(p.label, i)));
+
+  clearZone('zoneFC'); clearZone('zoneTerms');
+  document.getElementById('feedback').className = 'feedback';
+  const area = document.getElementById('exerciseArea');
+  area.classList.remove('visible'); void area.offsetWidth; area.classList.add('visible');
+  document.getElementById('genBtnText').textContent = 'Nou exercici';
+  document.getElementById('verifyBtn').disabled = false;
+  document.getElementById('zoneFC').classList.remove('correct-zone','wrong-zone');
+  document.getElementById('zoneTerms').classList.remove('correct-zone','wrong-zone');
+}
+
+function clearZone(id) {
+  const z = document.getElementById(id);
+  z.querySelectorAll('.piece').forEach(p => {
+    document.getElementById('bank').appendChild(p);
+    p.classList.remove('placed');
+  });
+  z.classList.remove('correct-zone','wrong-zone');
+  updatePlaceholder(z);
+}
+
+function createPiece(label, idx) {
+  const el = document.createElement('div');
+  el.className = 'piece'; el.textContent = label;
+  el.dataset.label = label; el.dataset.idx = idx;
+  el.draggable = true;
+  el.addEventListener('dragstart', onDragStart);
+  el.addEventListener('dragend',   onDragEnd);
+  el.addEventListener('touchstart', onTouchStart, {passive:false});
+  el.addEventListener('touchmove',  onTouchMove,  {passive:false});
+  el.addEventListener('touchend',   onTouchEnd);
+  return el;
+}
+
+function updatePlaceholder(zone) {
+  let ph = zone.querySelector('.placeholder');
+  if (zone.querySelectorAll('.piece').length > 0) {
+    if (ph) ph.style.display = 'none';
+  } else {
+    if (!ph) {
+      ph = document.createElement('span'); ph.className = 'placeholder';
+      ph.textContent = zone.id === 'zoneFC' ? 'FC' : 'terme + terme …';
+      zone.appendChild(ph);
+    } else ph.style.display = '';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// DRAG & DROP
+// ══════════════════════════════════════════════════════════
+function getZoneFromEl(el) {
+  if (el.closest('#bank'))      return 'bank';
+  if (el.closest('#zoneFC'))    return 'fc';
+  if (el.closest('#zoneTerms')) return 'terms';
+  return null;
+}
+
+function onDragStart(e) {
+  dragPiece = e.currentTarget; dragOrigin = getZoneFromEl(dragPiece);
+  dragPiece.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
+  const g = document.getElementById('dragGhost');
+  g.textContent = dragPiece.dataset.label; g.style.opacity = '1';
+}
+function onDragEnd(e) {
+  if (dragPiece) dragPiece.classList.remove('dragging');
+  document.getElementById('dragGhost').style.opacity = '0';
+  dragPiece = null; dragOrigin = null;
+}
+
+['zoneFC','zoneTerms','bank'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dragover'); });
+  el.addEventListener('dragleave', () => el.classList.remove('dragover'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('dragover');
+    if (!dragPiece) return;
+    const t = id === 'bank' ? 'bank' : id === 'zoneFC' ? 'fc' : 'terms';
+    movePiece(dragPiece, dragOrigin, t);
+  });
+});
+
+function movePiece(piece, from, to) {
+  if (from === to) return;
+  if (to === 'fc') {
+    document.getElementById('zoneFC').querySelectorAll('.piece').forEach(p => {
+      document.getElementById('bank').appendChild(p); p.classList.remove('placed');
+      updatePlaceholder(document.getElementById('bank'));
+    });
+  }
+  const dest = to === 'bank' ? document.getElementById('bank')
+             : to === 'fc'   ? document.getElementById('zoneFC')
+                              : document.getElementById('zoneTerms');
+  dest.appendChild(piece);
+  piece.classList.toggle('placed', to !== 'bank');
+  updatePlaceholder(document.getElementById('zoneFC'));
+  updatePlaceholder(document.getElementById('zoneTerms'));
+  updatePlaceholder(document.getElementById('bank'));
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('zoneFC').classList.remove('correct-zone','wrong-zone');
+  document.getElementById('zoneTerms').classList.remove('correct-zone','wrong-zone');
+}
+
+let touchOffX = 0, touchOffY = 0;
+function onTouchStart(e) {
+  touchPiece = e.currentTarget; touchOrigin = getZoneFromEl(touchPiece);
+  touchPiece.classList.add('touch-active');
+  const touch = e.touches[0], rect = touchPiece.getBoundingClientRect();
+  touchOffX = touch.clientX - rect.left - rect.width/2;
+  touchOffY = touch.clientY - rect.top  - rect.height/2;
+  const g = document.getElementById('dragGhost');
+  g.textContent = touchPiece.dataset.label;
+  g.style.left = touch.clientX+'px'; g.style.top = touch.clientY+'px'; g.style.opacity = '1';
+  e.preventDefault();
+}
+function onTouchMove(e) {
+  if (!touchPiece) return;
+  const touch = e.touches[0], g = document.getElementById('dragGhost');
+  g.style.left = touch.clientX+'px'; g.style.top = touch.clientY+'px';
+  g.style.opacity = '0';
+  g.style.opacity = '1';
+  ['zoneFC','zoneTerms','bank'].forEach(id => {
+    const z = document.getElementById(id), r = z.getBoundingClientRect();
+    z.classList.toggle('dragover',
+      touch.clientX >= r.left && touch.clientX <= r.right &&
+      touch.clientY >= r.top  && touch.clientY <= r.bottom);
+  });
+  e.preventDefault();
+}
+function onTouchEnd(e) {
+  if (!touchPiece) return;
+  const touch = e.changedTouches[0];
+  document.getElementById('dragGhost').style.opacity = '0';
+  touchPiece.classList.remove('touch-active');
+  ['zoneFC','zoneTerms','bank'].forEach(id => document.getElementById(id).classList.remove('dragover'));
+  const zones = [{id:'zoneFC',zone:'fc'},{id:'zoneTerms',zone:'terms'},{id:'bank',zone:'bank'}];
+  for (const z of zones) {
+    const r = document.getElementById(z.id).getBoundingClientRect();
+    if (touch.clientX >= r.left && touch.clientX <= r.right &&
+        touch.clientY >= r.top  && touch.clientY <= r.bottom) {
+      movePiece(touchPiece, touchOrigin, z.zone); break;
+    }
+  }
+  touchPiece = null; touchOrigin = null;
+}
+
+// ══════════════════════════════════════════════════════════
+// VERIFY
+// ══════════════════════════════════════════════════════════
+async function verify() {
+  const fcPieces   = [...document.getElementById('zoneFC').querySelectorAll('.piece')];
+  const termPieces = [...document.getElementById('zoneTerms').querySelectorAll('.piece')];
+
+  if (fcPieces.length === 0 || termPieces.length === 0) {
+    showFeedback('err','⚠️ Falta alguna peça','Col·loca el factor comú i els termes del parèntesi.','');
+    return;
+  }
+
+  const { fcLabel, innerLabels } = currentEx;
+  const userFC    = fcPieces.map(p => p.dataset.label).join('');
+  const userTerms = termPieces.map(p => p.dataset.label).sort().join(',');
+  const corrTerms = [...innerLabels].sort().join(',');
+  const fcOk    = userFC === fcLabel;
+  const termsOk = userTerms === corrTerms;
+
+  document.getElementById('zoneFC').classList.toggle('correct-zone', fcOk);
+  document.getElementById('zoneFC').classList.toggle('wrong-zone', !fcOk);
+  document.getElementById('zoneTerms').classList.toggle('correct-zone', termsOk);
+  document.getElementById('zoneTerms').classList.toggle('wrong-zone', !termsOk);
+  fcPieces.forEach(p => { p.classList.toggle('correct', fcOk); p.classList.toggle('wrong', !fcOk); });
+  termPieces.forEach(p => { p.classList.toggle('correct', termsOk); p.classList.toggle('wrong', !termsOk); });
+
+  if (fcOk && termsOk) {
+    scores[currentLevel].ok++;
+    document.getElementById('scoreOk-' + currentLevel).textContent = scores[currentLevel].ok;
+    document.getElementById('liveOk').textContent =
+      Object.values(scores).reduce((s,v) => s + v.ok, 0);
+    showFeedback('ok','✓ Perfecte!','Has trobat correctament el factor comú.',
+      `${fcLabel} · ( ${innerLabels.join(' + ')} )`);
+    document.getElementById('verifyBtn').disabled = true;
+    await pushScore();
+  } else {
+    scores[currentLevel].err++;
+    document.getElementById('scoreErr-' + currentLevel).textContent = scores[currentLevel].err;
+    const msg = !fcOk && !termsOk ? 'Tant el factor comú com els termes són incorrectes.'
+              : !fcOk             ? 'El factor comú no és correcte.'
+                                  : 'Els termes dins el parèntesi no són correctes.';
+    showFeedback('err','✗ No del tot…', msg,
+      `Resposta: ${fcLabel} · ( ${innerLabels.join(' + ')} )`);
+    await pushScore();
+  }
+}
+
+function showFeedback(type, title, msg, answer) {
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + type;
+  document.getElementById('fbTitle').textContent  = title;
+  document.getElementById('fbMsg').textContent    = msg;
+  document.getElementById('fbAnswer').textContent = answer;
+}
+
+// ══════════════════════════════════════════════════════════
+// LEVEL & RESET
+// ══════════════════════════════════════════════════════════
+function setLevel(btn) {
+  document.querySelectorAll('.lvl-btn').forEach(b => b.className = 'lvl-btn');
+  btn.classList.add('active-' + btn.dataset.level);
+  currentLevel = btn.dataset.level;
+  document.querySelectorAll('.score-row-lvl').forEach(r => r.classList.remove('active-row'));
+  document.getElementById('row-' + currentLevel).classList.add('active-row');
+}
+
+function resetScore(lvl) {
+  scores[lvl].ok = 0; scores[lvl].err = 0;
+  document.getElementById('scoreOk-'  + lvl).textContent = '0';
+  document.getElementById('scoreErr-' + lvl).textContent = '0';
+  document.getElementById('liveOk').textContent =
+    Object.values(scores).reduce((s,v) => s + v.ok, 0);
+  pushScore();
+}
+
+// Init
+document.getElementById('row-tranqui').classList.add('active-row');
+</script>
+</body>
+</html>
